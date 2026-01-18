@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { User } from "@supabase/supabase-js";
 
-import { supabase } from "./lib/supabase";
+import { supabase } from "../lib/supabase";
 
 const stats = [
   { label: "Open issues", value: "128", trend: "+12 this week" },
