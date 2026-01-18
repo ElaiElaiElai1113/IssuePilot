@@ -156,7 +156,7 @@ $$;
 
 create or replace function public.has_workspace_role(
   p_workspace_id uuid,
-  p_roles text[]
+  p_roles public.workspace_role[]
 )
 returns boolean
 language sql
