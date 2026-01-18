@@ -194,13 +194,13 @@ with check (auth.uid() is not null and auth.uid() = created_by);
 create policy "workspaces_update"
 on public.workspaces
 for update
-using (public.has_workspace_role(id, array['owner', 'admin']))
-with check (public.has_workspace_role(id, array['owner', 'admin']));
+using (public.has_workspace_role(id, array['owner', 'admin']::public.workspace_role[]))
+with check (public.has_workspace_role(id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "workspaces_delete"
 on public.workspaces
 for delete
-using (public.has_workspace_role(id, array['owner']));
+using (public.has_workspace_role(id, array['owner']::public.workspace_role[]));
 
 create policy "workspace_members_select"
 on public.workspace_members
@@ -210,18 +210,18 @@ using (public.is_workspace_member(workspace_id));
 create policy "workspace_members_insert"
 on public.workspace_members
 for insert
-with check (public.has_workspace_role(workspace_id, array['owner', 'admin']));
+with check (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "workspace_members_update"
 on public.workspace_members
 for update
-using (public.has_workspace_role(workspace_id, array['owner', 'admin']))
-with check (public.has_workspace_role(workspace_id, array['owner', 'admin']));
+using (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]))
+with check (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "workspace_members_delete"
 on public.workspace_members
 for delete
-using (public.has_workspace_role(workspace_id, array['owner', 'admin']));
+using (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "projects_select"
 on public.projects
@@ -231,18 +231,18 @@ using (public.is_workspace_member(workspace_id));
 create policy "projects_insert"
 on public.projects
 for insert
-with check (public.has_workspace_role(workspace_id, array['owner', 'admin']));
+with check (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "projects_update"
 on public.projects
 for update
-using (public.has_workspace_role(workspace_id, array['owner', 'admin']))
-with check (public.has_workspace_role(workspace_id, array['owner', 'admin']));
+using (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]))
+with check (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "projects_delete"
 on public.projects
 for delete
-using (public.has_workspace_role(workspace_id, array['owner', 'admin']));
+using (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "issues_select"
 on public.issues
@@ -252,18 +252,18 @@ using (public.is_workspace_member(workspace_id));
 create policy "issues_insert"
 on public.issues
 for insert
-with check (public.has_workspace_role(workspace_id, array['owner', 'admin', 'member']));
+with check (public.has_workspace_role(workspace_id, array['owner', 'admin', 'member']::public.workspace_role[]));
 
 create policy "issues_update"
 on public.issues
 for update
-using (public.has_workspace_role(workspace_id, array['owner', 'admin', 'member']))
-with check (public.has_workspace_role(workspace_id, array['owner', 'admin', 'member']));
+using (public.has_workspace_role(workspace_id, array['owner', 'admin', 'member']::public.workspace_role[]))
+with check (public.has_workspace_role(workspace_id, array['owner', 'admin', 'member']::public.workspace_role[]));
 
 create policy "issues_delete"
 on public.issues
 for delete
-using (public.has_workspace_role(workspace_id, array['owner', 'admin']));
+using (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
 
 create policy "issue_comments_select"
 on public.issue_comments
@@ -285,7 +285,7 @@ with check (
     select 1
     from public.issues i
     where i.id = issue_comments.issue_id
-      and public.has_workspace_role(i.workspace_id, array['owner', 'admin', 'member'])
+      and public.has_workspace_role(i.workspace_id, array['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
 
@@ -297,7 +297,7 @@ using (
     select 1
     from public.issues i
     where i.id = issue_comments.issue_id
-      and public.has_workspace_role(i.workspace_id, array['owner', 'admin'])
+      and public.has_workspace_role(i.workspace_id, array['owner', 'admin']::public.workspace_role[])
   )
 );
 
@@ -321,7 +321,7 @@ with check (
     select 1
     from public.issues i
     where i.id = issue_attachments.issue_id
-      and public.has_workspace_role(i.workspace_id, array['owner', 'admin', 'member'])
+      and public.has_workspace_role(i.workspace_id, array['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
 
@@ -333,7 +333,7 @@ using (
     select 1
     from public.issues i
     where i.id = issue_attachments.issue_id
-      and public.has_workspace_role(i.workspace_id, array['owner', 'admin'])
+      and public.has_workspace_role(i.workspace_id, array['owner', 'admin']::public.workspace_role[])
   )
 );
 
@@ -357,7 +357,7 @@ with check (
     select 1
     from public.issues i
     where i.id = issue_activity.issue_id
-      and public.has_workspace_role(i.workspace_id, array['owner', 'admin', 'member'])
+      and public.has_workspace_role(i.workspace_id, array['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
 
