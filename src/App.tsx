@@ -1,3 +1,9 @@
+import { useEffect, useMemo, useState } from "react";
+
+import type { User } from "@supabase/supabase-js";
+
+import { supabase } from "./lib/supabase";
+
 const stats = [
   { label: "Open issues", value: "128", trend: "+12 this week" },
   { label: "In review", value: "18", trend: "6 awaiting QA" },
@@ -43,7 +49,112 @@ const activity = [
   },
 ];
 
+type AuthState = {
+  user: User | null;
+  email: string;
+  password: string;
+  busy: boolean;
+  message: string | null;
+};
+
+const initialAuthState: AuthState = {
+  user: null,
+  email: "",
+  password: "",
+  busy: false,
+  message: null,
+};
+
 function App() {
+  const [auth, setAuth] = useState<AuthState>(initialAuthState);
+
+  useEffect(() => {
+    let isMounted = true;
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        if (isMounted) {
+          setAuth((prev) => ({ ...prev, user: data.user ?? null }));
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setAuth((prev) => ({ ...prev, user: null }));
+        }
+      });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isMounted) {
+        setAuth((prev) => ({ ...prev, user: session?.user ?? null }));
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  const identity = useMemo(() => {
+    if (!auth.user) return null;
+    return auth.user.user_metadata?.full_name || auth.user.email || "User";
+  }, [auth.user]);
+
+  const handleEmailSignIn = async () => {
+    setAuth((prev) => ({ ...prev, busy: true, message: null }));
+    const { error } = await supabase.auth.signInWithPassword({
+      email: auth.email,
+      password: auth.password,
+    });
+
+    setAuth((prev) => ({
+      ...prev,
+      busy: false,
+      message: error ? error.message : "Signed in successfully.",
+    }));
+  };
+
+  const handleEmailSignUp = async () => {
+    setAuth((prev) => ({ ...prev, busy: true, message: null }));
+    const { error } = await supabase.auth.signUp({
+      email: auth.email,
+      password: auth.password,
+    });
+
+    setAuth((prev) => ({
+      ...prev,
+      busy: false,
+      message: error
+        ? error.message
+        : "Check your inbox to confirm the account.",
+    }));
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuth((prev) => ({ ...prev, busy: true, message: null }));
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+    });
+
+    if (error) {
+      setAuth((prev) => ({
+        ...prev,
+        busy: false,
+        message: error.message,
+      }));
+    }
+  };
+
+  const handleSignOut = async () => {
+    setAuth((prev) => ({ ...prev, busy: true, message: null }));
+    await supabase.auth.signOut();
+    setAuth((prev) => ({
+      ...prev,
+      busy: false,
+      message: "Signed out.",
+    }));
+  };
+
   return (
     <div className="relative min-h-screen bg-gradient-to-br from-fog-100 via-white to-fog-200 text-ink-900">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -116,7 +227,112 @@ function App() {
             </div>
           </header>
 
-          <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <section className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+            <div className="rounded-3xl border border-fog-200 bg-white/80 p-6">
+              <h3 className="text-lg font-semibold text-ink-900">
+                Access control
+              </h3>
+              <p className="mt-2 text-sm text-ink-700">
+                Connect IssuePilot to Supabase. Sign in to unlock workspace data and
+                team workflows.
+              </p>
+              <div className="mt-5 space-y-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Email
+                    <input
+                      type="email"
+                      value={auth.email}
+                      onChange={(event) =>
+                        setAuth((prev) => ({ ...prev, email: event.target.value }))
+                      }
+                      className="mt-2 w-full rounded-2xl border border-fog-300 bg-white px-4 py-2 text-sm text-ink-900"
+                      placeholder="you@issuepilot.app"
+                    />
+                  </label>
+                  <label className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Password
+                    <input
+                      type="password"
+                      value={auth.password}
+                      onChange={(event) =>
+                        setAuth((prev) => ({
+                          ...prev,
+                          password: event.target.value,
+                        }))
+                      }
+                      className="mt-2 w-full rounded-2xl border border-fog-300 bg-white px-4 py-2 text-sm text-ink-900"
+                      placeholder="••••••••"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    className="rounded-full bg-ink-900 px-5 py-2 text-xs font-semibold uppercase tracking-widest text-white disabled:opacity-60"
+                    onClick={handleEmailSignIn}
+                    disabled={auth.busy || !auth.email || !auth.password}
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    className="rounded-full border border-ink-900 px-5 py-2 text-xs font-semibold uppercase tracking-widest text-ink-900 disabled:opacity-60"
+                    onClick={handleEmailSignUp}
+                    disabled={auth.busy || !auth.email || !auth.password}
+                  >
+                    Sign up
+                  </button>
+                  <button
+                    className="rounded-full border border-fog-300 bg-white px-5 py-2 text-xs font-semibold uppercase tracking-widest text-ink-700 disabled:opacity-60"
+                    onClick={handleGoogleSignIn}
+                    disabled={auth.busy}
+                  >
+                    Continue with Google
+                  </button>
+                </div>
+                {auth.message && (
+                  <p className="text-xs text-ink-600">{auth.message}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-fog-200 bg-white/80 p-6">
+              <h3 className="text-lg font-semibold text-ink-900">
+                Current session
+              </h3>
+              <p className="mt-2 text-sm text-ink-700">
+                {auth.user
+                  ? "You're signed in and ready to track QA workflows."
+                  : "No active session. Sign in to access your workspaces."}
+              </p>
+              <div className="mt-6 space-y-3 text-sm text-ink-700">
+                <div className="rounded-2xl border border-fog-200 bg-white px-4 py-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    User
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-ink-900">
+                    {identity ?? "Guest"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-fog-200 bg-white px-4 py-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Workspace access
+                  </p>
+                  <p className="mt-1 text-sm">
+                    {auth.user ? "Member" : "Locked"}
+                  </p>
+                </div>
+                <button
+                  className="w-full rounded-full border border-ink-900 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-ink-900 disabled:opacity-60"
+                  onClick={handleSignOut}
+                  disabled={!auth.user || auth.busy}
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {stats.map((item) => (
               <div
                 key={item.label}
