@@ -48,6 +48,10 @@ export type Issue = {
   status: IssueStatus;
   priority: IssuePriority;
   severity: IssueSeverity | null;
+  environment: string | null;
+  steps_to_reproduce: string | null;
+  expected_result: string | null;
+  actual_result: string | null;
   tags: string[];
   reporter_id: string | null;
   assignee_id: string | null;

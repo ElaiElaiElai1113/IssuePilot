@@ -41,6 +41,10 @@ type IssuesPageProps = {
     type: Issue["type"];
     priority: Issue["priority"];
     severity?: Issue["severity"];
+    environment?: string;
+    stepsToReproduce?: string;
+    expectedResult?: string;
+    actualResult?: string;
     tags: string[];
   }) => Promise<{ error: string | null }>;
   onUpdateIssueStatus: (issueId: string, status: Issue["status"]) => void;
@@ -70,6 +74,7 @@ export const IssuesPage = ({
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [showCreateIssue, setShowCreateIssue] = useState(false);
   const [view, setView] = useState<"list" | "kanban">("list");
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
 
   const selectedIssue = useMemo(
     () => issues.find((issue) => issue.id === selectedIssueId) ?? null,
@@ -77,6 +82,12 @@ export const IssuesPage = ({
   );
   const issueDetail = useIssueDetail(selectedIssue, auth.user);
   const attachments = useIssueAttachments(selectedIssue?.id ?? null, auth.user);
+  const evidenceComplete = Boolean(
+    selectedIssue?.environment &&
+      selectedIssue?.steps_to_reproduce &&
+      selectedIssue?.expected_result &&
+      selectedIssue?.actual_result
+  );
 
   useEffect(() => {
     if (!selectedIssueId && issues.length > 0) {
@@ -147,19 +158,40 @@ export const IssuesPage = ({
           onTypeChange={onTypeChange}
           onPriorityChange={onPriorityChange}
         />
-        {issuesError && <p className="text-xs text-ink-600">{issuesError}</p>}
+        {(issuesError || evidenceError) && (
+          <p className="text-xs text-ink-600">{issuesError ?? evidenceError}</p>
+        )}
         {view === "list" ? (
           <IssuesTable
             issues={issues}
             isLoading={issuesLoading}
             selectedIssueId={selectedIssueId}
-            onSelect={(issue) => setSelectedIssueId(issue.id)}
+            onSelect={(issue) => {
+              setSelectedIssueId(issue.id);
+              setEvidenceError(null);
+            }}
           />
         ) : (
           <IssuesKanban
             issues={issues}
-            onSelect={(issue) => setSelectedIssueId(issue.id)}
+            onSelect={(issue) => {
+              setSelectedIssueId(issue.id);
+              setEvidenceError(null);
+            }}
             onStatusChange={async (issue, status) => {
+              const hasEvidence = Boolean(
+                issue.environment &&
+                  issue.steps_to_reproduce &&
+                  issue.expected_result &&
+                  issue.actual_result
+              );
+              if (!hasEvidence) {
+                setEvidenceError(
+                  "QA evidence required before changing status."
+                );
+                return;
+              }
+              setEvidenceError(null);
               const result = await onUpdateIssueStatusRemote(issue, status);
               if (!result.error) {
                 setSelectedIssueId(issue.id);
@@ -189,7 +221,7 @@ export const IssuesPage = ({
                 </div>
                 <IssueStatusControl
                   status={selectedIssue.status}
-                  disabled={!issueDetail.canMutate}
+                  disabled={!issueDetail.canMutate || !evidenceComplete}
                   onChange={async (nextStatus) => {
                     const result = await issueDetail.updateStatus(nextStatus);
                     if (!result.error) {
@@ -210,6 +242,54 @@ export const IssuesPage = ({
                     {selectedIssue.severity}
                   </span>
                 )}
+              </div>
+              {(!selectedIssue.environment ||
+                !selectedIssue.steps_to_reproduce ||
+                !selectedIssue.expected_result ||
+                !selectedIssue.actual_result) && (
+                <div className="mt-4 rounded-2xl border border-fog-300 bg-fog-100 px-4 py-3 text-xs text-ink-700">
+                  <p className="font-semibold text-ink-900">
+                    Missing QA evidence
+                  </p>
+                  <p className="mt-1">
+                    Add environment, steps, expected, and actual results before
+                    moving status.
+                  </p>
+                </div>
+              )}
+              <div className="mt-4 grid gap-3 text-sm text-ink-700">
+                <div className="rounded-2xl border border-fog-200 bg-white px-4 py-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Environment
+                  </p>
+                  <p className="mt-1 text-sm">
+                    {selectedIssue.environment ?? "Not provided"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-fog-200 bg-white px-4 py-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Steps to reproduce
+                  </p>
+                  <p className="mt-1 text-sm">
+                    {selectedIssue.steps_to_reproduce ?? "Not provided"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-fog-200 bg-white px-4 py-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Expected result
+                  </p>
+                  <p className="mt-1 text-sm">
+                    {selectedIssue.expected_result ?? "Not provided"}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-fog-200 bg-white px-4 py-3">
+                  <p className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Actual result
+                  </p>
+                  <p className="mt-1 text-sm">
+                    {selectedIssue.actual_result ?? "Not provided"}
+                  </p>
+                </div>
               </div>
               <div className="mt-4">
                 <IssueAssigneeControl

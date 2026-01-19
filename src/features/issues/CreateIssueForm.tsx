@@ -13,6 +13,10 @@ type CreateIssueFormProps = {
     type: IssueType;
     priority: IssuePriority;
     severity?: "minor" | "major" | "critical";
+    environment?: string;
+    stepsToReproduce?: string;
+    expectedResult?: string;
+    actualResult?: string;
     tags: string[];
   }) => void;
   onClose: () => void;
@@ -36,6 +40,10 @@ export const CreateIssueForm = ({
   const [priority, setPriority] = useState<IssuePriority>("medium");
   const [severity, setSeverity] = useState<"minor" | "major" | "critical">("minor");
   const [tags, setTags] = useState("");
+  const [environment, setEnvironment] = useState("");
+  const [stepsToReproduce, setStepsToReproduce] = useState("");
+  const [expectedResult, setExpectedResult] = useState("");
+  const [actualResult, setActualResult] = useState("");
 
   useEffect(() => {
     if (!projectId && projects.length > 0) {
@@ -44,12 +52,25 @@ export const CreateIssueForm = ({
   }, [projectId, projects]);
 
   const requiresSeverity = type === "bug";
+  const requiresEvidence =
+    environment.trim() &&
+    stepsToReproduce.trim() &&
+    expectedResult.trim() &&
+    actualResult.trim();
   const canSubmit = useMemo(() => {
     if (!canCreate) return false;
     if (!projectId || !title.trim()) return false;
     if (requiresSeverity && !severity) return false;
+    if (!requiresEvidence) return false;
     return true;
-  }, [canCreate, projectId, title, requiresSeverity, severity]);
+  }, [
+    canCreate,
+    projectId,
+    title,
+    requiresSeverity,
+    severity,
+    requiresEvidence,
+  ]);
 
   return (
     <div className="rounded-3xl border border-fog-200 bg-white/90 p-6">
@@ -142,12 +163,48 @@ export const CreateIssueForm = ({
           />
         </label>
         <label className="text-xs uppercase tracking-[0.3em] text-ink-600 md:col-span-2">
+          Environment
+          <input
+            value={environment}
+            onChange={(event) => setEnvironment(event.target.value)}
+            className="mt-2 w-full rounded-2xl border border-fog-300 bg-white px-4 py-2 text-sm text-ink-900"
+            placeholder="web / ios / android / staging / production"
+          />
+        </label>
+        <label className="text-xs uppercase tracking-[0.3em] text-ink-600 md:col-span-2">
           Description
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             className="mt-2 h-24 w-full resize-none rounded-2xl border border-fog-300 bg-white px-4 py-2 text-sm text-ink-900"
             placeholder="Provide details"
+          />
+        </label>
+        <label className="text-xs uppercase tracking-[0.3em] text-ink-600 md:col-span-2">
+          Steps to reproduce
+          <textarea
+            value={stepsToReproduce}
+            onChange={(event) => setStepsToReproduce(event.target.value)}
+            className="mt-2 h-24 w-full resize-none rounded-2xl border border-fog-300 bg-white px-4 py-2 text-sm text-ink-900"
+            placeholder="1. ... 2. ... 3. ..."
+          />
+        </label>
+        <label className="text-xs uppercase tracking-[0.3em] text-ink-600 md:col-span-2">
+          Expected result
+          <textarea
+            value={expectedResult}
+            onChange={(event) => setExpectedResult(event.target.value)}
+            className="mt-2 h-20 w-full resize-none rounded-2xl border border-fog-300 bg-white px-4 py-2 text-sm text-ink-900"
+            placeholder="What should happen?"
+          />
+        </label>
+        <label className="text-xs uppercase tracking-[0.3em] text-ink-600 md:col-span-2">
+          Actual result
+          <textarea
+            value={actualResult}
+            onChange={(event) => setActualResult(event.target.value)}
+            className="mt-2 h-20 w-full resize-none rounded-2xl border border-fog-300 bg-white px-4 py-2 text-sm text-ink-900"
+            placeholder="What happened instead?"
           />
         </label>
       </div>
@@ -164,6 +221,10 @@ export const CreateIssueForm = ({
               type,
               priority,
               severity: requiresSeverity ? severity : undefined,
+              environment: environment.trim() || undefined,
+              stepsToReproduce: stepsToReproduce.trim() || undefined,
+              expectedResult: expectedResult.trim() || undefined,
+              actualResult: actualResult.trim() || undefined,
               tags: tags
                 .split(",")
                 .map((value) => value.trim())
@@ -172,6 +233,10 @@ export const CreateIssueForm = ({
             setTitle("");
             setDescription("");
             setTags("");
+            setEnvironment("");
+            setStepsToReproduce("");
+            setExpectedResult("");
+            setActualResult("");
           }}
         >
           Create issue
@@ -180,6 +245,12 @@ export const CreateIssueForm = ({
       {!canCreate && (
         <p className="mt-3 text-xs text-ink-600">
           Select a workspace and project to create issues.
+        </p>
+      )}
+      {canCreate && !requiresEvidence && (
+        <p className="mt-3 text-xs text-ink-600">
+          QA evidence is required: environment, steps, expected, and actual
+          results.
         </p>
       )}
     </div>

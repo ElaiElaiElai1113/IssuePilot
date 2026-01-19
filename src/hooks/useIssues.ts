@@ -75,7 +75,7 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
       const { data, error } = await supabase
         .from("issues")
         .select(
-          "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at,updated_at"
+          "id,workspace_id,project_id,title,description,type,status,priority,severity,environment,steps_to_reproduce,expected_result,actual_result,tags,reporter_id,assignee_id,created_at,updated_at"
         )
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: false });
@@ -136,6 +136,10 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
     type: IssueType;
     priority: IssuePriority;
     severity?: IssueSeverity;
+    environment?: string;
+    stepsToReproduce?: string;
+    expectedResult?: string;
+    actualResult?: string;
     tags: string[];
   }) => {
     if (!workspaceId) return { error: "Select a workspace first." };
@@ -151,11 +155,15 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
         type: input.type,
         priority: input.priority,
         severity: input.type === "bug" ? input.severity ?? null : null,
+        environment: input.environment ?? null,
+        steps_to_reproduce: input.stepsToReproduce ?? null,
+        expected_result: input.expectedResult ?? null,
+        actual_result: input.actualResult ?? null,
         tags: input.tags,
         reporter_id: user?.id ?? null,
       })
       .select(
-        "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at,updated_at"
+        "id,workspace_id,project_id,title,description,type,status,priority,severity,environment,steps_to_reproduce,expected_result,actual_result,tags,reporter_id,assignee_id,created_at,updated_at"
       )
       .single();
 
