@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { AuthState } from "../hooks/useAuth";
 import type { Issue, Project } from "../types/workspace";
 
+import { useIssueAttachments } from "../hooks/useIssueAttachments";
 import { useIssueDetail } from "../hooks/useIssueDetail";
 
+import { IssueAttachments } from "../features/attachments/IssueAttachments";
 import { CreateIssueForm } from "../features/issues/CreateIssueForm";
 import { IssueActivityList } from "../features/issues/IssueActivityList";
 import { IssueComments } from "../features/issues/IssueComments";
@@ -63,6 +65,7 @@ export const IssuesPage = ({
     [issues, selectedIssueId]
   );
   const issueDetail = useIssueDetail(selectedIssue, auth.user);
+  const attachments = useIssueAttachments(selectedIssue?.id ?? null, auth.user);
 
   useEffect(() => {
     if (!selectedIssueId && issues.length > 0) {
@@ -174,10 +177,18 @@ export const IssuesPage = ({
               onAddComment={issueDetail.addComment}
             />
           </div>
-          <IssueActivityList
-            activity={issueDetail.activity}
-            isLoading={issueDetail.loading}
-          />
+          <div className="space-y-6">
+            <IssueAttachments
+              items={attachments.attachments}
+              isLoading={attachments.loading}
+              canUpload={Boolean(auth.user)}
+              onUpload={attachments.uploadAttachment}
+            />
+            <IssueActivityList
+              activity={issueDetail.activity}
+              isLoading={issueDetail.loading}
+            />
+          </div>
         </section>
       )}
     </>

@@ -71,3 +71,14 @@ export type IssueActivity = {
   to_value: string | null;
   created_at: string;
 };
+
+export type IssueAttachment = {
+  id: string;
+  issue_id: string;
+  uploaded_by: string | null;
+  file_name: string;
+  file_path: string;
+  mime_type: string | null;
+  size: number | null;
+  created_at: string;
+};
