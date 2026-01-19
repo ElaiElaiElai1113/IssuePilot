@@ -1,74 +1,88 @@
-# React + TypeScript + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
 # IssuePilot
+
+IssuePilot is a Vite + React + Supabase SaaS app for multi-workspace issue tracking with structured QA fields, audit trails, and analytics.
+
+## Features
+- Multi-workspace and multi-project structure
+- Structured issues with status, type, priority, severity, tags, and QA fields
+- Workspace members with role-based access control (RLS)
+- Issue detail with comments, attachments, and activity timeline
+- Kanban and list views
+- Analytics dashboard from live data
+
+## Tech Stack
+- Frontend: React + TypeScript + Vite + Tailwind
+- Backend: Supabase (Postgres, Auth, Storage, RLS)
+
+## Architecture Notes
+
+### Frontend Structure
+- `src/app/`: entry point and router
+- `src/pages/`: page-level views (dashboard, issues, projects)
+- `src/features/`: domain modules (auth, issues, projects, workspaces, dashboard)
+- `src/hooks/`: Supabase data access and UI state
+- `src/layouts/`: app shell and layout primitives
+- `src/components/`: shared UI components
+- `src/types/`: shared TypeScript types
+
+### Data Flow
+- Supabase client lives in `src/lib/supabase.ts`
+- Data hooks read/write via Supabase with RLS enforcing workspace scoping
+- UI components are stateless and receive data + callbacks
+
+### Database
+Schema and policies live in `supabase/schema.sql`. Core tables:
+- `workspaces`
+- `workspace_members`
+- `projects`
+- `issues`
+- `issue_comments`
+- `issue_attachments`
+- `issue_activity`
+
+### RLS Highlights
+- Access scoped by workspace membership
+- Owners/admins can manage members and projects
+- Members can create/update issues, comments, attachments
+
+### Storage
+- Attachments stored in Supabase Storage bucket `issue-attachments`
+- Metadata stored in `issue_attachments`
+
+## Local Setup
+1) Install dependencies
+```
+npm install
+```
+
+2) Create `.env` (see `.env.example`)
+```
+VITE_SUPABASE_URL=...
+VITE_SUPABASE_ANON_KEY=...
+```
+
+3) Run dev server
+```
+npm run dev
+```
+
+## Supabase Setup
+- Run `supabase/schema.sql` in the Supabase SQL editor
+- Create Storage bucket `issue-attachments` if it does not exist
+
+## Scripts
+- `npm run dev` - start Vite
+- `npm run build` - production build
+- `npm run preview` - preview build
+
+## Screenshots
+- Add screenshots in `docs/` and reference them here.
+
+## Deployment
+- Frontend: Vercel
+- Backend: Supabase
+
+## Roadmap
+- Assignments UX polish
+- Realtime updates
+- Notification/mentions
