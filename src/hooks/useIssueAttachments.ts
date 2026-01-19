@@ -134,8 +134,57 @@ export const useIssueAttachments = (issueId: string | null, user: User | null) =
     return { error: null };
   };
 
+  const deleteAttachment = async (attachmentId: string) => {
+    if (!issueId || !user) return { error: "Sign in to delete." };
+
+    const target = state.attachments.find((item) => item.id === attachmentId);
+    if (!target) return { error: "Attachment not found." };
+
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+
+    const { error: storageError } = await supabase.storage
+      .from(bucketName)
+      .remove([target.file_path]);
+
+    if (storageError) {
+      setState((prev) => ({
+        ...prev,
+        loading: false,
+        error: storageError.message,
+      }));
+      return { error: storageError.message };
+    }
+
+    const { error: dbError } = await supabase
+      .from("issue_attachments")
+      .delete()
+      .eq("id", attachmentId);
+
+    if (dbError) {
+      setState((prev) => ({ ...prev, loading: false, error: dbError.message }));
+      return { error: dbError.message };
+    }
+
+    await supabase.from("issue_activity").insert({
+      issue_id: issueId,
+      user_id: user.id,
+      action: "attachment_removed",
+      from_value: target.file_name,
+      to_value: null,
+    });
+
+    setState((prev) => ({
+      ...prev,
+      attachments: prev.attachments.filter((item) => item.id !== attachmentId),
+      loading: false,
+    }));
+
+    return { error: null };
+  };
+
   return {
     ...state,
     uploadAttachment,
+    deleteAttachment,
   };
 };

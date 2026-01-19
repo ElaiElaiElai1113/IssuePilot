@@ -13,6 +13,7 @@ type IssueAttachmentsProps = {
   isLoading: boolean;
   canUpload: boolean;
   onUpload: (file: File) => void;
+  onDelete: (attachmentId: string) => void;
 };
 
 const formatSize = (value: number | null) => {
@@ -31,6 +32,7 @@ export const IssueAttachments = ({
   isLoading,
   canUpload,
   onUpload,
+  onDelete,
 }: IssueAttachmentsProps) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -73,18 +75,26 @@ export const IssueAttachments = ({
                 {item.mime_type ?? "file"} • {formatSize(item.size)}
               </p>
             </div>
-            {item.signedUrl ? (
-              <a
+            <div className="flex flex-wrap items-center gap-2">
+              {item.signedUrl ? (
+                <a
+                  className="rounded-full border border-ink-900 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink-900"
+                  href={item.signedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Download
+                </a>
+              ) : (
+                <span className="text-xs text-ink-600">Link unavailable</span>
+              )}
+              <button
                 className="rounded-full border border-ink-900 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-ink-900"
-                href={item.signedUrl}
-                target="_blank"
-                rel="noreferrer"
+                onClick={() => onDelete(item.id)}
               >
-                Download
-              </a>
-            ) : (
-              <span className="text-xs text-ink-600">Link unavailable</span>
-            )}
+                Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>

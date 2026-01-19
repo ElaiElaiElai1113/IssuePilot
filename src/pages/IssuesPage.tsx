@@ -238,6 +238,7 @@ export const IssuesPage = ({
               isLoading={attachments.loading}
               canUpload={Boolean(auth.user)}
               onUpload={attachments.uploadAttachment}
+              onDelete={attachments.deleteAttachment}
             />
             <IssueActivityList
               activity={issueDetail.activity}
