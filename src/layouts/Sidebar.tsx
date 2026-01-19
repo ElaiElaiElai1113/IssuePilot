@@ -1,6 +1,24 @@
+import type { Workspace } from "../types/workspace";
+
+import { WorkspaceSwitcher } from "../features/workspaces/WorkspaceSwitcher";
+
 const navItems = ["Dashboard", "Issues", "Projects", "Team", "Reports"];
 
-export const Sidebar = () => (
+type SidebarProps = {
+  workspaces: Workspace[];
+  activeWorkspaceId: string | null;
+  isLoading: boolean;
+  onWorkspaceSelect: (workspaceId: string) => void;
+  onWorkspaceCreate: (name: string) => void;
+};
+
+export const Sidebar = ({
+  workspaces,
+  activeWorkspaceId,
+  isLoading,
+  onWorkspaceSelect,
+  onWorkspaceCreate,
+}: SidebarProps) => (
   <aside className="hidden w-64 flex-col gap-8 border-r border-fog-300 bg-white/70 px-6 py-8 backdrop-blur lg:flex">
     <div>
       <p className="text-xs uppercase tracking-[0.3em] text-ink-600">IssuePilot</p>
@@ -25,12 +43,12 @@ export const Sidebar = () => (
       ))}
     </nav>
 
-    <div className="mt-auto rounded-2xl border border-fog-200 bg-white p-4 text-sm text-ink-700">
-      <p className="font-semibold text-ink-900">Workspace</p>
-      <p className="mt-1">Nova Labs • 3 projects</p>
-      <button className="mt-3 w-full rounded-full border border-ink-900 px-3 py-2 text-xs font-semibold uppercase tracking-widest text-ink-900">
-        Switch
-      </button>
-    </div>
+    <WorkspaceSwitcher
+      workspaces={workspaces}
+      activeWorkspaceId={activeWorkspaceId}
+      isLoading={isLoading}
+      onSelect={onWorkspaceSelect}
+      onCreate={onWorkspaceCreate}
+    />
   </aside>
 );
