@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { supabase } from "../lib/supabase";
-import type { Issue, IssuePriority, IssueStatus, IssueType } from "../types/workspace";
+import type {
+  Issue,
+  IssuePriority,
+  IssueSeverity,
+  IssueStatus,
+  IssueType,
+} from "../types/workspace";
 
 type IssueFilters = {
   search: string;
@@ -121,6 +127,49 @@ export const useIssues = (workspaceId: string | null) => {
     }));
   };
 
+  const createIssue = async (input: {
+    projectId: string;
+    title: string;
+    description?: string;
+    type: IssueType;
+    priority: IssuePriority;
+    severity?: IssueSeverity;
+    tags: string[];
+  }) => {
+    if (!workspaceId) return { error: "Select a workspace first." };
+
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    const { data, error } = await supabase
+      .from("issues")
+      .insert({
+        workspace_id: workspaceId,
+        project_id: input.projectId,
+        title: input.title,
+        description: input.description ?? null,
+        type: input.type,
+        priority: input.priority,
+        severity: input.type === "bug" ? input.severity ?? null : null,
+        tags: input.tags,
+      })
+      .select(
+        "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at"
+      )
+      .single();
+
+    if (error) {
+      setState((prev) => ({ ...prev, loading: false, error: error.message }));
+      return { error: error.message };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      issues: [data, ...prev.issues],
+      loading: false,
+    }));
+
+    return { error: null };
+  };
+
   const updateIssueStatus = (issueId: string, status: IssueStatus) => {
     setState((prev) => ({
       ...prev,
@@ -137,6 +186,7 @@ export const useIssues = (workspaceId: string | null) => {
     setStatus,
     setType,
     setPriority,
+    createIssue,
     updateIssueStatus,
   };
 };

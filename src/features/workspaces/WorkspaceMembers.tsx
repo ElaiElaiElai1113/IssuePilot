@@ -27,7 +27,7 @@ export const WorkspaceMembers = ({
           className="flex items-center justify-between rounded-2xl border border-fog-200 bg-white px-4 py-3"
         >
           <span className="text-xs font-semibold text-ink-900">
-            {member.user_id}
+            {member.user_email ?? member.user_id}
           </span>
           <span className="rounded-full bg-fog-200 px-2 py-0.5 text-xs text-ink-700">
             {member.role}

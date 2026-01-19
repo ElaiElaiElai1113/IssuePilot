@@ -5,14 +5,14 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import type { Issue, IssueActivity, IssueComment, IssueStatus } from "../types/workspace";
 
-type IssueDetailState = {
+export type IssueDetail = {
   comments: IssueComment[];
   activity: IssueActivity[];
   loading: boolean;
   error: string | null;
 };
 
-const initialState: IssueDetailState = {
+const initialState: IssueDetail = {
   comments: [],
   activity: [],
   loading: false,

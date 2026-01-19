@@ -1,0 +1,185 @@
+import { useEffect, useMemo, useState } from "react";
+
+import type { AuthState } from "../hooks/useAuth";
+import type { Issue, Project } from "../types/workspace";
+
+import { useIssueDetail } from "../hooks/useIssueDetail";
+
+import { CreateIssueForm } from "../features/issues/CreateIssueForm";
+import { IssueActivityList } from "../features/issues/IssueActivityList";
+import { IssueComments } from "../features/issues/IssueComments";
+import { IssuesFilters } from "../features/issues/IssuesFilters";
+import { IssueStatusControl } from "../features/issues/IssueStatusControl";
+import { IssuesTable } from "../features/issues/IssuesTable";
+import { PageHeader } from "../layouts/PageHeader";
+
+type IssuesPageProps = {
+  auth: AuthState;
+  projects: Project[];
+  issues: Issue[];
+  issuesLoading: boolean;
+  issuesError: string | null;
+  filters: {
+    search: string;
+    status: string;
+    type: string;
+    priority: string;
+  };
+  onSearchChange: (value: string) => void;
+  onStatusChange: (value: "all" | Issue["status"]) => void;
+  onTypeChange: (value: "all" | Issue["type"]) => void;
+  onPriorityChange: (value: "all" | Issue["priority"]) => void;
+  onCreateIssue: (input: {
+    projectId: string;
+    title: string;
+    description?: string;
+    type: Issue["type"];
+    priority: Issue["priority"];
+    severity?: Issue["severity"];
+    tags: string[];
+  }) => Promise<{ error: string | null }>;
+  onUpdateIssueStatus: (issueId: string, status: Issue["status"]) => void;
+};
+
+export const IssuesPage = ({
+  auth,
+  projects,
+  issues,
+  issuesLoading,
+  issuesError,
+  filters,
+  onSearchChange,
+  onStatusChange,
+  onTypeChange,
+  onPriorityChange,
+  onCreateIssue,
+  onUpdateIssueStatus,
+}: IssuesPageProps) => {
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
+  const [showCreateIssue, setShowCreateIssue] = useState(false);
+
+  const selectedIssue = useMemo(
+    () => issues.find((issue) => issue.id === selectedIssueId) ?? null,
+    [issues, selectedIssueId]
+  );
+  const issueDetail = useIssueDetail(selectedIssue, auth.user);
+
+  useEffect(() => {
+    if (!selectedIssueId && issues.length > 0) {
+      setSelectedIssueId(issues[0].id);
+    }
+  }, [issues, selectedIssueId]);
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="Issues"
+        title="Track and triage QA"
+        actions={
+          <>
+            <button
+              className="rounded-full bg-ink-900 px-5 py-2 text-sm font-semibold text-white"
+              onClick={() => setShowCreateIssue((prev) => !prev)}
+            >
+              New issue
+            </button>
+          </>
+        }
+      />
+
+      {showCreateIssue && (
+        <section className="mt-6">
+          <CreateIssueForm
+            projects={projects.filter((project) => !project.is_archived)}
+            isSubmitting={issuesLoading}
+            canCreate={Boolean(auth.user)}
+            onCreate={async (input) => {
+              const result = await onCreateIssue(input);
+              if (!result.error) {
+                setShowCreateIssue(false);
+              }
+            }}
+            onClose={() => setShowCreateIssue(false)}
+          />
+        </section>
+      )}
+
+      <section className="mt-10 space-y-4">
+        <IssuesFilters
+          search={filters.search}
+          status={filters.status as Issue["status"] | "all"}
+          type={filters.type as Issue["type"] | "all"}
+          priority={filters.priority as Issue["priority"] | "all"}
+          onSearchChange={onSearchChange}
+          onStatusChange={onStatusChange}
+          onTypeChange={onTypeChange}
+          onPriorityChange={onPriorityChange}
+        />
+        {issuesError && <p className="text-xs text-ink-600">{issuesError}</p>}
+        <IssuesTable
+          issues={issues}
+          isLoading={issuesLoading}
+          selectedIssueId={selectedIssueId}
+          onSelect={(issue) => setSelectedIssueId(issue.id)}
+        />
+      </section>
+
+      {selectedIssue && (
+        <section className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-fog-200 bg-white/80 p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.3em] text-ink-600">
+                    Issue detail
+                  </p>
+                  <h3 className="mt-2 text-2xl font-semibold text-ink-900">
+                    {selectedIssue.title}
+                  </h3>
+                  {selectedIssue.description && (
+                    <p className="mt-3 text-sm text-ink-700">
+                      {selectedIssue.description}
+                    </p>
+                  )}
+                </div>
+                <IssueStatusControl
+                  status={selectedIssue.status}
+                  disabled={!issueDetail.canMutate}
+                  onChange={async (nextStatus) => {
+                    const result = await issueDetail.updateStatus(nextStatus);
+                    if (!result.error) {
+                      onUpdateIssueStatus(selectedIssue.id, nextStatus);
+                    }
+                  }}
+                />
+              </div>
+              <div className="mt-4 flex flex-wrap gap-3 text-xs text-ink-600">
+                <span className="rounded-full border border-fog-300 px-3 py-1">
+                  {selectedIssue.type}
+                </span>
+                <span className="rounded-full border border-fog-300 px-3 py-1">
+                  {selectedIssue.priority}
+                </span>
+                {selectedIssue.severity && (
+                  <span className="rounded-full border border-fog-300 px-3 py-1">
+                    {selectedIssue.severity}
+                  </span>
+                )}
+              </div>
+            </div>
+            <IssueComments
+              comments={issueDetail.comments}
+              isLoading={issueDetail.loading}
+              canComment={issueDetail.canMutate}
+              onAddComment={issueDetail.addComment}
+            />
+          </div>
+          <IssueActivityList
+            activity={issueDetail.activity}
+            isLoading={issueDetail.loading}
+          />
+        </section>
+      )}
+    </>
+  );
+};

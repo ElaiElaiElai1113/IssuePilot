@@ -100,7 +100,7 @@ export const useWorkspaces = (user: User | null) => {
       setState((prev) => ({ ...prev, membersLoading: true }));
       const { data, error } = await supabase
         .from("workspace_members")
-        .select("user_id,role,created_at")
+        .select("user_id,user_email,role,created_at")
         .eq("workspace_id", state.activeWorkspaceId)
         .order("created_at", { ascending: true });
 
@@ -133,8 +133,44 @@ export const useWorkspaces = (user: User | null) => {
     setState((prev) => ({ ...prev, activeWorkspaceId: workspaceId }));
   };
 
-  const createWorkspace = async (name: string) => {
+  const deleteWorkspace = async (workspaceId: string) => {
     if (!user) return { error: "You must be signed in." };
+
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    const { error } = await supabase
+      .from("workspaces")
+      .delete()
+      .eq("id", workspaceId);
+
+    if (error) {
+      setState((prev) => ({ ...prev, loading: false, error: error.message }));
+      return { error: error.message };
+    }
+
+    setState((prev) => {
+      const remaining = prev.workspaces.filter((item) => item.id !== workspaceId);
+      return {
+        ...prev,
+        workspaces: remaining,
+        activeWorkspaceId:
+          prev.activeWorkspaceId === workspaceId
+            ? remaining[0]?.id ?? null
+            : prev.activeWorkspaceId,
+        loading: false,
+      };
+    });
+
+    return { error: null };
+  };
+
+  const createWorkspace = async (name: string) => {
+    if (!user) {
+      setState((prev) => ({
+        ...prev,
+        error: "You must be signed in to create a workspace.",
+      }));
+      return { error: "You must be signed in to create a workspace." };
+    }
     const slug = slugify(name);
     setState((prev) => ({ ...prev, loading: true, error: null }));
 
@@ -143,7 +179,6 @@ export const useWorkspaces = (user: User | null) => {
       .insert({
         name,
         slug,
-        created_by: user.id,
       })
       .select("id,name,slug,created_at")
       .single();
@@ -151,6 +186,23 @@ export const useWorkspaces = (user: User | null) => {
     if (error) {
       setState((prev) => ({ ...prev, loading: false, error: error.message }));
       return { error: error.message };
+    }
+
+    const { error: memberError } = await supabase
+      .from("workspace_members")
+      .insert({
+        workspace_id: data.id,
+        user_id: user.id,
+        role: "owner",
+      });
+
+    if (memberError) {
+      setState((prev) => ({
+        ...prev,
+        loading: false,
+        error: memberError.message,
+      }));
+      return { error: memberError.message };
     }
 
     setState((prev) => ({
@@ -168,5 +220,6 @@ export const useWorkspaces = (user: User | null) => {
     activeWorkspace,
     selectWorkspace,
     createWorkspace,
+    deleteWorkspace,
   };
 };

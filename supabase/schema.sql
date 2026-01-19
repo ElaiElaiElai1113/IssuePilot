@@ -20,7 +20,7 @@ create table public.workspaces (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   slug text unique,
-  created_by uuid references auth.users on delete set null,
+  created_by uuid references auth.users on delete set null default auth.uid(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -29,6 +29,7 @@ create table public.workspace_members (
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   user_id uuid not null references auth.users on delete cascade,
   role public.workspace_role not null default 'member',
+  user_email text,
   created_at timestamptz not null default now(),
   primary key (workspace_id, user_id)
 );
@@ -124,6 +125,40 @@ begin
 end;
 $$;
 
+create or replace function public.set_created_by()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.created_by is null then
+    new.created_by = auth.uid();
+  end if;
+  return new;
+end;
+$$;
+
+create trigger workspaces_set_created_by
+before insert on public.workspaces
+for each row
+execute function public.set_created_by();
+
+create or replace function public.set_workspace_member_email()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.user_email is null then
+    new.user_email = auth.jwt() ->> 'email';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger workspace_members_set_email
+before insert on public.workspace_members
+for each row
+execute function public.set_workspace_member_email();
+
 create trigger workspaces_set_updated_at
 before update on public.workspaces
 for each row
@@ -184,12 +219,12 @@ alter table public.issue_activity enable row level security;
 create policy "workspaces_select"
 on public.workspaces
 for select
-using (public.is_workspace_member(id));
+using (public.is_workspace_member(id) or created_by = auth.uid());
 
 create policy "workspaces_insert"
 on public.workspaces
 for insert
-with check (auth.uid() is not null and auth.uid() = created_by);
+with check (auth.role() = 'authenticated');
 
 create policy "workspaces_update"
 on public.workspaces
@@ -211,6 +246,20 @@ create policy "workspace_members_insert"
 on public.workspace_members
 for insert
 with check (public.has_workspace_role(workspace_id, array['owner', 'admin']::public.workspace_role[]));
+
+create policy "workspace_members_insert_self_owner"
+on public.workspace_members
+for insert
+with check (
+  auth.uid() = user_id
+  and role = 'owner'::public.workspace_role
+  and exists (
+    select 1
+    from public.workspaces w
+    where w.id = workspace_id
+      and w.created_by = auth.uid()
+  )
+);
 
 create policy "workspace_members_update"
 on public.workspace_members

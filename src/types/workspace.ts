@@ -9,6 +9,7 @@ export type Workspace = {
 
 export type WorkspaceMember = {
   user_id: string;
+  user_email: string | null;
   role: WorkspaceRole;
   created_at: string;
 };
