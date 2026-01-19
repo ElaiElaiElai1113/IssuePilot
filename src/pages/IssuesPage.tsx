@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { AuthState } from "../hooks/useAuth";
-import type { Issue, Project } from "../types/workspace";
+import type { Issue, Project, WorkspaceMember } from "../types/workspace";
 
 import { useIssueAttachments } from "../hooks/useIssueAttachments";
 import { useIssueDetail } from "../hooks/useIssueDetail";
@@ -9,10 +9,12 @@ import { useIssueDetail } from "../hooks/useIssueDetail";
 import { IssueAttachments } from "../features/attachments/IssueAttachments";
 import { CreateIssueForm } from "../features/issues/CreateIssueForm";
 import { IssueActivityList } from "../features/issues/IssueActivityList";
+import { IssueAssigneeControl } from "../features/issues/IssueAssigneeControl";
 import { IssueComments } from "../features/issues/IssueComments";
 import { IssuesFilters } from "../features/issues/IssuesFilters";
 import { IssueStatusControl } from "../features/issues/IssueStatusControl";
 import { IssuesTable } from "../features/issues/IssuesTable";
+import { IssuesKanban } from "../features/issues/IssuesKanban";
 import { PageHeader } from "../layouts/PageHeader";
 
 type IssuesPageProps = {
@@ -21,6 +23,7 @@ type IssuesPageProps = {
   issues: Issue[];
   issuesLoading: boolean;
   issuesError: string | null;
+  members: WorkspaceMember[];
   filters: {
     search: string;
     status: string;
@@ -41,6 +44,10 @@ type IssuesPageProps = {
     tags: string[];
   }) => Promise<{ error: string | null }>;
   onUpdateIssueStatus: (issueId: string, status: Issue["status"]) => void;
+  onUpdateIssueAssignee: (issueId: string, assigneeId: string | null) => void;
+  onUpdateIssueStatusRemote: (issue: Issue, status: Issue["status"]) => Promise<{
+    error: string | null;
+  }>;
 };
 
 export const IssuesPage = ({
@@ -49,6 +56,7 @@ export const IssuesPage = ({
   issues,
   issuesLoading,
   issuesError,
+  members,
   filters,
   onSearchChange,
   onStatusChange,
@@ -56,9 +64,12 @@ export const IssuesPage = ({
   onPriorityChange,
   onCreateIssue,
   onUpdateIssueStatus,
+  onUpdateIssueAssignee,
+  onUpdateIssueStatusRemote,
 }: IssuesPageProps) => {
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
   const [showCreateIssue, setShowCreateIssue] = useState(false);
+  const [view, setView] = useState<"list" | "kanban">("list");
 
   const selectedIssue = useMemo(
     () => issues.find((issue) => issue.id === selectedIssueId) ?? null,
@@ -80,6 +91,24 @@ export const IssuesPage = ({
         title="Track and triage QA"
         actions={
           <>
+            <div className="flex items-center gap-2 rounded-full border border-fog-300 bg-white px-2 py-1 text-xs">
+              <button
+                className={`rounded-full px-3 py-1 ${
+                  view === "list" ? "bg-ink-900 text-white" : "text-ink-700"
+                }`}
+                onClick={() => setView("list")}
+              >
+                List
+              </button>
+              <button
+                className={`rounded-full px-3 py-1 ${
+                  view === "kanban" ? "bg-ink-900 text-white" : "text-ink-700"
+                }`}
+                onClick={() => setView("kanban")}
+              >
+                Kanban
+              </button>
+            </div>
             <button
               className="rounded-full bg-ink-900 px-5 py-2 text-sm font-semibold text-white"
               onClick={() => setShowCreateIssue((prev) => !prev)}
@@ -119,12 +148,25 @@ export const IssuesPage = ({
           onPriorityChange={onPriorityChange}
         />
         {issuesError && <p className="text-xs text-ink-600">{issuesError}</p>}
-        <IssuesTable
-          issues={issues}
-          isLoading={issuesLoading}
-          selectedIssueId={selectedIssueId}
-          onSelect={(issue) => setSelectedIssueId(issue.id)}
-        />
+        {view === "list" ? (
+          <IssuesTable
+            issues={issues}
+            isLoading={issuesLoading}
+            selectedIssueId={selectedIssueId}
+            onSelect={(issue) => setSelectedIssueId(issue.id)}
+          />
+        ) : (
+          <IssuesKanban
+            issues={issues}
+            onSelect={(issue) => setSelectedIssueId(issue.id)}
+            onStatusChange={async (issue, status) => {
+              const result = await onUpdateIssueStatusRemote(issue, status);
+              if (!result.error) {
+                setSelectedIssueId(issue.id);
+              }
+            }}
+          />
+        )}
       </section>
 
       {selectedIssue && (
@@ -168,6 +210,19 @@ export const IssuesPage = ({
                     {selectedIssue.severity}
                   </span>
                 )}
+              </div>
+              <div className="mt-4">
+                <IssueAssigneeControl
+                  assigneeId={selectedIssue.assignee_id}
+                  members={members}
+                  disabled={!issueDetail.canMutate}
+                  onChange={async (nextAssigneeId) => {
+                    const result = await issueDetail.updateAssignee(nextAssigneeId);
+                    if (!result.error) {
+                      onUpdateIssueAssignee(selectedIssue.id, nextAssigneeId);
+                    }
+                  }}
+                />
               </div>
             </div>
             <IssueComments

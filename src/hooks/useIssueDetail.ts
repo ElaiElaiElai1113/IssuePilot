@@ -155,10 +155,48 @@ export const useIssueDetail = (issue: Issue | null, user: User | null) => {
     return { error: null };
   };
 
+  const updateAssignee = async (nextAssigneeId: string | null) => {
+    if (!issueId || !issue || !user) return { error: "Sign in to update assignee." };
+
+    if (issue.assignee_id === nextAssigneeId) return { error: null };
+
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    const { error } = await supabase
+      .from("issues")
+      .update({ assignee_id: nextAssigneeId })
+      .eq("id", issueId);
+
+    if (error) {
+      setState((prev) => ({ ...prev, loading: false, error: error.message }));
+      return { error: error.message };
+    }
+
+    const { data: activityEntry } = await supabase
+      .from("issue_activity")
+      .insert({
+        issue_id: issueId,
+        user_id: user.id,
+        action: "assignee_changed",
+        from_value: issue.assignee_id,
+        to_value: nextAssigneeId,
+      })
+      .select("id,issue_id,user_id,action,from_value,to_value,created_at")
+      .single();
+
+    setState((prev) => ({
+      ...prev,
+      activity: activityEntry ? [activityEntry, ...prev.activity] : prev.activity,
+      loading: false,
+    }));
+
+    return { error: null };
+  };
+
   return {
     ...state,
     canMutate,
     addComment,
     updateStatus,
+    updateAssignee,
   };
 };

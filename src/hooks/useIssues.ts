@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
+import type { User } from "@supabase/supabase-js";
+
 import { supabase } from "../lib/supabase";
 import type {
   Issue,
@@ -35,7 +37,7 @@ const initialState: IssuesState = {
   },
 };
 
-export const useIssues = (workspaceId: string | null) => {
+export const useIssues = (workspaceId: string | null, user: User | null) => {
   const [state, setState] = useState<IssuesState>(initialState);
 
   const filteredIssues = useMemo(() => {
@@ -150,6 +152,7 @@ export const useIssues = (workspaceId: string | null) => {
         priority: input.priority,
         severity: input.type === "bug" ? input.severity ?? null : null,
         tags: input.tags,
+        reporter_id: user?.id ?? null,
       })
       .select(
         "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at"
@@ -179,6 +182,52 @@ export const useIssues = (workspaceId: string | null) => {
     }));
   };
 
+  const updateIssueAssignee = (issueId: string, assigneeId: string | null) => {
+    setState((prev) => ({
+      ...prev,
+      issues: prev.issues.map((issue) =>
+        issue.id === issueId ? { ...issue, assignee_id: assigneeId } : issue
+      ),
+    }));
+  };
+
+  const updateIssueStatusRemote = async (
+    issue: Issue,
+    nextStatus: IssueStatus
+  ) => {
+    if (!user) return { error: "Sign in to update status." };
+    if (issue.status === nextStatus) return { error: null };
+
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    const { error } = await supabase
+      .from("issues")
+      .update({ status: nextStatus })
+      .eq("id", issue.id);
+
+    if (error) {
+      setState((prev) => ({ ...prev, loading: false, error: error.message }));
+      return { error: error.message };
+    }
+
+    await supabase.from("issue_activity").insert({
+      issue_id: issue.id,
+      user_id: user.id,
+      action: "status_changed",
+      from_value: issue.status,
+      to_value: nextStatus,
+    });
+
+    setState((prev) => ({
+      ...prev,
+      issues: prev.issues.map((item) =>
+        item.id === issue.id ? { ...item, status: nextStatus } : item
+      ),
+      loading: false,
+    }));
+
+    return { error: null };
+  };
+
   return {
     ...state,
     filteredIssues,
@@ -188,5 +237,7 @@ export const useIssues = (workspaceId: string | null) => {
     setPriority,
     createIssue,
     updateIssueStatus,
+    updateIssueAssignee,
+    updateIssueStatusRemote,
   };
 };

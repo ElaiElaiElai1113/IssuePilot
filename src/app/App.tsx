@@ -21,7 +21,7 @@ function App() {
   } = useAuth();
   const workspaceState = useWorkspaces(auth.user);
   const projectsState = useProjects(workspaceState.activeWorkspaceId);
-  const issuesState = useIssues(workspaceState.activeWorkspaceId);
+  const issuesState = useIssues(workspaceState.activeWorkspaceId, auth.user);
 
   return (
     <BrowserRouter>
@@ -74,6 +74,7 @@ function App() {
                 issues={issuesState.filteredIssues}
                 issuesLoading={issuesState.loading}
                 issuesError={issuesState.error}
+                members={workspaceState.members}
                 filters={issuesState.filters}
                 onSearchChange={issuesState.setSearch}
                 onStatusChange={issuesState.setStatus}
@@ -81,6 +82,8 @@ function App() {
                 onPriorityChange={issuesState.setPriority}
                 onCreateIssue={issuesState.createIssue}
                 onUpdateIssueStatus={issuesState.updateIssueStatus}
+                onUpdateIssueAssignee={issuesState.updateIssueAssignee}
+                onUpdateIssueStatusRemote={issuesState.updateIssueStatusRemote}
               />
             }
           />
