@@ -52,6 +52,7 @@ export type Issue = {
   reporter_id: string | null;
   assignee_id: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 export type IssueComment = {

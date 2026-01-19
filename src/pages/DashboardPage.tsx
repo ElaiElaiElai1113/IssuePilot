@@ -4,6 +4,7 @@ import type { WorkspaceMember, Project, Issue } from "../types/workspace";
 import { AuthPanel } from "../features/auth/AuthPanel";
 import { SessionCard } from "../features/auth/SessionCard";
 import { ActivityFeed } from "../features/dashboard/ActivityFeed";
+import { AnalyticsPanel } from "../features/dashboard/AnalyticsPanel";
 import { StatsGrid } from "../features/dashboard/StatsGrid";
 import { WorkflowSnapshot } from "../features/dashboard/WorkflowSnapshot";
 import { buildDashboardMetrics } from "../features/dashboard/metrics";
@@ -91,6 +92,8 @@ export const DashboardPage = ({
       </section>
 
       <StatsGrid stats={stats} />
+
+      <AnalyticsPanel issues={issues} />
 
       <section className="mt-10 grid gap-6 lg:grid-cols-[2fr_1fr]">
         <WorkflowSnapshot columns={kanban} />

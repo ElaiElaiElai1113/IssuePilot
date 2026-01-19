@@ -75,7 +75,7 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
       const { data, error } = await supabase
         .from("issues")
         .select(
-          "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at"
+          "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at,updated_at"
         )
         .eq("workspace_id", workspaceId)
         .order("created_at", { ascending: false });
@@ -155,7 +155,7 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
         reporter_id: user?.id ?? null,
       })
       .select(
-        "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at"
+        "id,workspace_id,project_id,title,description,type,status,priority,severity,tags,reporter_id,assignee_id,created_at,updated_at"
       )
       .single();
 
