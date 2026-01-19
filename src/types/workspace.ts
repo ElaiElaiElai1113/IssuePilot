@@ -21,3 +21,34 @@ export type Project = {
   is_archived: boolean;
   created_at: string;
 };
+
+export type IssueStatus =
+  | "backlog"
+  | "todo"
+  | "in_progress"
+  | "in_review"
+  | "done"
+  | "blocked"
+  | "cancelled";
+
+export type IssueType = "bug" | "feature" | "task" | "improvement";
+
+export type IssuePriority = "low" | "medium" | "high" | "urgent";
+
+export type IssueSeverity = "minor" | "major" | "critical";
+
+export type Issue = {
+  id: string;
+  workspace_id: string;
+  project_id: string;
+  title: string;
+  description: string | null;
+  type: IssueType;
+  status: IssueStatus;
+  priority: IssuePriority;
+  severity: IssueSeverity | null;
+  tags: string[];
+  reporter_id: string | null;
+  assignee_id: string | null;
+  created_at: string;
+};
