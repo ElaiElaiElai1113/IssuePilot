@@ -3,11 +3,18 @@ import type { Issue } from "../../types/workspace";
 type IssuesTableProps = {
   issues: Issue[];
   isLoading: boolean;
+  selectedIssueId: string | null;
+  onSelect: (issue: Issue) => void;
 };
 
 const formatStatus = (value: string) => value.replace(/_/g, " ");
 
-export const IssuesTable = ({ issues, isLoading }: IssuesTableProps) => (
+export const IssuesTable = ({
+  issues,
+  isLoading,
+  selectedIssueId,
+  onSelect,
+}: IssuesTableProps) => (
   <div className="rounded-3xl border border-fog-200 bg-white/80 p-6">
     <div className="flex items-center justify-between">
       <h3 className="text-lg font-semibold text-ink-900">Issues</h3>
@@ -23,7 +30,12 @@ export const IssuesTable = ({ issues, isLoading }: IssuesTableProps) => (
       {issues.map((issue) => (
         <div
           key={issue.id}
-          className="grid gap-3 rounded-2xl border border-fog-200 bg-white px-4 py-3 md:grid-cols-[1.6fr_0.7fr_0.7fr_0.7fr]"
+          className={`grid cursor-pointer gap-3 rounded-2xl border px-4 py-3 md:grid-cols-[1.6fr_0.7fr_0.7fr_0.7fr] ${
+            issue.id === selectedIssueId
+              ? "border-ink-900 bg-fog-100"
+              : "border-fog-200 bg-white"
+          }`}
+          onClick={() => onSelect(issue)}
         >
           <div>
             <p className="text-sm font-semibold text-ink-900">{issue.title}</p>

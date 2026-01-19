@@ -121,6 +121,15 @@ export const useIssues = (workspaceId: string | null) => {
     }));
   };
 
+  const updateIssueStatus = (issueId: string, status: IssueStatus) => {
+    setState((prev) => ({
+      ...prev,
+      issues: prev.issues.map((issue) =>
+        issue.id === issueId ? { ...issue, status } : issue
+      ),
+    }));
+  };
+
   return {
     ...state,
     filteredIssues,
@@ -128,5 +137,6 @@ export const useIssues = (workspaceId: string | null) => {
     setStatus,
     setType,
     setPriority,
+    updateIssueStatus,
   };
 };
