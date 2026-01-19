@@ -1,11 +1,13 @@
 import { useAuth } from "../hooks/useAuth";
 import { useWorkspaces } from "../hooks/useWorkspaces";
+import { useProjects } from "../hooks/useProjects";
 import { AuthPanel } from "../features/auth/AuthPanel";
 import { SessionCard } from "../features/auth/SessionCard";
 import { ActivityFeed } from "../features/dashboard/ActivityFeed";
 import { StatsGrid } from "../features/dashboard/StatsGrid";
 import { WorkflowSnapshot } from "../features/dashboard/WorkflowSnapshot";
 import { activity, kanban, stats } from "../features/dashboard/data";
+import { ProjectsPanel } from "../features/projects/ProjectsPanel";
 import { WorkspaceMembers } from "../features/workspaces/WorkspaceMembers";
 import { Sidebar } from "../layouts/Sidebar";
 import { PageHeader } from "../layouts/PageHeader";
@@ -21,6 +23,7 @@ function App() {
     handleSignOut,
   } = useAuth();
   const workspaceState = useWorkspaces(auth.user);
+  const projectsState = useProjects(workspaceState.activeWorkspaceId);
 
   return (
     <div className="relative min-h-screen bg-gradient-to-br from-fog-100 via-white to-fog-200 text-ink-900">
@@ -40,6 +43,9 @@ function App() {
 
         <main className="flex-1 px-6 py-8 lg:px-10">
           <PageHeader />
+          {workspaceState.error && (
+            <p className="mt-4 text-xs text-ink-600">{workspaceState.error}</p>
+          )}
 
           <section className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
             <AuthPanel
@@ -67,19 +73,13 @@ function App() {
               members={workspaceState.members}
               isLoading={workspaceState.membersLoading}
             />
-            <div className="rounded-3xl border border-fog-200 bg-white/80 p-6">
-              <h3 className="text-lg font-semibold text-ink-900">Workspace</h3>
-              <p className="mt-2 text-sm text-ink-700">
-                {workspaceState.activeWorkspace
-                  ? workspaceState.activeWorkspace.name
-                  : "No workspace selected yet."}
-              </p>
-              {workspaceState.error && (
-                <p className="mt-3 text-xs text-ink-600">
-                  {workspaceState.error}
-                </p>
-              )}
-            </div>
+            <ProjectsPanel
+              projects={projectsState.projects}
+              isLoading={projectsState.loading}
+              error={projectsState.error}
+              onCreate={projectsState.createProject}
+              onToggleArchive={projectsState.toggleArchive}
+            />
           </section>
 
           <StatsGrid stats={stats} />

@@ -12,3 +12,12 @@ export type WorkspaceMember = {
   role: WorkspaceRole;
   created_at: string;
 };
+
+export type Project = {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string | null;
+  is_archived: boolean;
+  created_at: string;
+};
