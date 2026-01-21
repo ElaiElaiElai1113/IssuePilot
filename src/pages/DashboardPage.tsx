@@ -64,14 +64,16 @@ export const DashboardPage = ({
       )}
 
       <section className="mt-8 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <AuthPanel
-          auth={auth}
-          onEmailChange={onEmailChange}
-          onPasswordChange={onPasswordChange}
-          onEmailSignIn={onEmailSignIn}
-          onEmailSignUp={onEmailSignUp}
-          onGoogleSignIn={onGoogleSignIn}
-        />
+        {!auth.user && (
+          <AuthPanel
+            auth={auth}
+            onEmailChange={onEmailChange}
+            onPasswordChange={onPasswordChange}
+            onEmailSignIn={onEmailSignIn}
+            onEmailSignUp={onEmailSignUp}
+            onGoogleSignIn={onGoogleSignIn}
+          />
+        )}
         <SessionCard
           identity={identity}
           isSignedIn={Boolean(auth.user)}
