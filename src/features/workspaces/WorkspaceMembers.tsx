@@ -17,7 +17,16 @@ export const WorkspaceMembers = ({
       </span>
     </div>
     <div className="mt-4 space-y-3 text-sm text-ink-700">
-      {isLoading && <p className="text-xs text-ink-600">Loading members...</p>}
+      {isLoading && (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div
+              key={`member-skeleton-${index}`}
+              className="h-12 animate-pulse rounded-2xl border border-fog-200 bg-fog-100"
+            />
+          ))}
+        </div>
+      )}
       {!isLoading && members.length === 0 && (
         <p className="text-xs text-ink-600">No members yet.</p>
       )}

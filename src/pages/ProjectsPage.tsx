@@ -9,6 +9,7 @@ type ProjectsPageProps = {
   error: string | null;
   membersCount: number;
   membersLoading: boolean;
+  hasWorkspace: boolean;
   onCreate: (name: string, description?: string) => void;
   onToggleArchive: (projectId: string, isArchived: boolean) => void;
 };
@@ -19,6 +20,7 @@ export const ProjectsPage = ({
   error,
   membersCount,
   membersLoading,
+  hasWorkspace,
   onCreate,
   onToggleArchive,
 }: ProjectsPageProps) => (
@@ -29,6 +31,7 @@ export const ProjectsPage = ({
         projects={projects}
         isLoading={isLoading}
         error={error}
+        hasWorkspace={hasWorkspace}
         onCreate={onCreate}
         onToggleArchive={onToggleArchive}
       />

@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import type {
   Issue,
+  IssueFilterPreset,
   IssuePriority,
   IssueSeverity,
   IssueStatus,
@@ -23,6 +24,9 @@ type IssuesState = {
   loading: boolean;
   error: string | null;
   filters: IssueFilters;
+  presets: IssueFilterPreset[];
+  presetsLoading: boolean;
+  presetsError: string | null;
 };
 
 const initialState: IssuesState = {
@@ -35,6 +39,9 @@ const initialState: IssuesState = {
     type: "all",
     priority: "all",
   },
+  presets: [],
+  presetsLoading: false,
+  presetsError: null,
 };
 
 export const useIssues = (workspaceId: string | null, user: User | null) => {
@@ -100,6 +107,57 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
       isMounted = false;
     };
   }, [workspaceId]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadPresets = async () => {
+      if (!workspaceId || !user) {
+        if (isMounted) {
+          setState((prev) => ({
+            ...prev,
+            presets: [],
+            presetsLoading: false,
+            presetsError: null,
+          }));
+        }
+        return;
+      }
+
+      setState((prev) => ({ ...prev, presetsLoading: true, presetsError: null }));
+      const { data, error } = await supabase
+        .from("issue_filter_presets")
+        .select(
+          "id,workspace_id,user_id,name,search,status,type,priority,created_at"
+        )
+        .eq("workspace_id", workspaceId)
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true });
+
+      if (!isMounted) return;
+
+      if (error) {
+        setState((prev) => ({
+          ...prev,
+          presetsLoading: false,
+          presetsError: error.message,
+        }));
+        return;
+      }
+
+      setState((prev) => ({
+        ...prev,
+        presets: data ?? [],
+        presetsLoading: false,
+      }));
+    };
+
+    loadPresets();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [workspaceId, user?.id]);
 
   const setSearch = (value: string) => {
     setState((prev) => ({
@@ -228,6 +286,72 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
     return { error: null };
   };
 
+  const createPreset = async (name: string) => {
+    if (!workspaceId) return { error: "Select a workspace first." };
+    if (!user) return { error: "Sign in to save filters." };
+
+    setState((prev) => ({ ...prev, presetsLoading: true, presetsError: null }));
+    const { data, error } = await supabase
+      .from("issue_filter_presets")
+      .insert({
+        workspace_id: workspaceId,
+        user_id: user.id,
+        name,
+        search: state.filters.search || null,
+        status: state.filters.status === "all" ? null : state.filters.status,
+        type: state.filters.type === "all" ? null : state.filters.type,
+        priority: state.filters.priority === "all" ? null : state.filters.priority,
+      })
+      .select(
+        "id,workspace_id,user_id,name,search,status,type,priority,created_at"
+      )
+      .single();
+
+    if (error) {
+      setState((prev) => ({
+        ...prev,
+        presetsLoading: false,
+        presetsError: error.message,
+      }));
+      return { error: error.message };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      presets: [...prev.presets, data],
+      presetsLoading: false,
+    }));
+
+    return { error: null };
+  };
+
+  const deletePreset = async (presetId: string) => {
+    if (!user) return { error: "Sign in to manage filters." };
+
+    setState((prev) => ({ ...prev, presetsLoading: true, presetsError: null }));
+    const { error } = await supabase
+      .from("issue_filter_presets")
+      .delete()
+      .eq("id", presetId);
+
+    if (error) {
+      setState((prev) => ({
+        ...prev,
+        presetsLoading: false,
+        presetsError: error.message,
+      }));
+      return { error: error.message };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      presets: prev.presets.filter((preset) => preset.id !== presetId),
+      presetsLoading: false,
+    }));
+
+    return { error: null };
+  };
+
   return {
     ...state,
     filteredIssues,
@@ -239,5 +363,7 @@ export const useIssues = (workspaceId: string | null, user: User | null) => {
     updateIssueStatus,
     updateIssueAssignee,
     updateIssueStatusRemote,
+    createPreset,
+    deletePreset,
   };
 };

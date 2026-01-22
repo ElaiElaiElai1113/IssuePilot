@@ -38,6 +38,16 @@ const priorityOptions: Array<IssuePriority | "all"> = [
   "urgent",
 ];
 
+const formatLabel = (value: string) => {
+  if (value === "all") return "All";
+  if (value === "todo") return "To Do";
+  if (value === "in_progress") return "In Progress";
+  if (value === "in_review") return "In Review";
+  return value
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (match) => match.toUpperCase());
+};
+
 export const IssuesFilters = ({
   search,
   status,
@@ -62,7 +72,7 @@ export const IssuesFilters = ({
     >
       {statusOptions.map((value) => (
         <option key={value} value={value}>
-          Status: {value}
+          Status: {formatLabel(value)}
         </option>
       ))}
     </select>
@@ -73,7 +83,7 @@ export const IssuesFilters = ({
     >
       {typeOptions.map((value) => (
         <option key={value} value={value}>
-          Type: {value}
+          Type: {formatLabel(value)}
         </option>
       ))}
     </select>
@@ -86,7 +96,7 @@ export const IssuesFilters = ({
     >
       {priorityOptions.map((value) => (
         <option key={value} value={value}>
-          Priority: {value}
+          Priority: {formatLabel(value)}
         </option>
       ))}
     </select>

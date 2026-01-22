@@ -16,6 +16,15 @@ const statusOptions: IssueStatus[] = [
   "cancelled",
 ];
 
+const formatStatusLabel = (value: IssueStatus) => {
+  if (value === "todo") return "To Do";
+  if (value === "in_progress") return "In Progress";
+  if (value === "in_review") return "In Review";
+  return value
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (match) => match.toUpperCase());
+};
+
 export const IssueStatusControl = ({
   status,
   disabled,
@@ -31,7 +40,7 @@ export const IssueStatusControl = ({
     >
       {statusOptions.map((value) => (
         <option key={value} value={value}>
-          {value.replace(/_/g, " ")}
+          {formatStatusLabel(value)}
         </option>
       ))}
     </select>

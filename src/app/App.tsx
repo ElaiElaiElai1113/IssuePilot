@@ -72,9 +72,14 @@ function App() {
                 auth={auth}
                 projects={projectsState.projects}
                 issues={issuesState.filteredIssues}
+                allIssuesCount={issuesState.issues.length}
                 issuesLoading={issuesState.loading}
                 issuesError={issuesState.error}
+                presets={issuesState.presets}
+                presetsLoading={issuesState.presetsLoading}
+                presetsError={issuesState.presetsError}
                 members={workspaceState.members}
+                hasWorkspace={Boolean(workspaceState.activeWorkspaceId)}
                 filters={issuesState.filters}
                 onSearchChange={issuesState.setSearch}
                 onStatusChange={issuesState.setStatus}
@@ -84,6 +89,8 @@ function App() {
                 onUpdateIssueStatus={issuesState.updateIssueStatus}
                 onUpdateIssueAssignee={issuesState.updateIssueAssignee}
                 onUpdateIssueStatusRemote={issuesState.updateIssueStatusRemote}
+                onCreatePreset={issuesState.createPreset}
+                onDeletePreset={issuesState.deletePreset}
               />
             }
           />
@@ -96,6 +103,7 @@ function App() {
                 error={projectsState.error}
                 membersCount={workspaceState.members.length}
                 membersLoading={workspaceState.membersLoading}
+                hasWorkspace={Boolean(workspaceState.activeWorkspaceId)}
                 onCreate={projectsState.createProject}
                 onToggleArchive={projectsState.toggleArchive}
               />

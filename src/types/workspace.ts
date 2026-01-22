@@ -83,3 +83,15 @@ export type IssueAttachment = {
   size: number | null;
   created_at: string;
 };
+
+export type IssueFilterPreset = {
+  id: string;
+  workspace_id: string;
+  user_id: string;
+  name: string;
+  search: string | null;
+  status: IssueStatus | null;
+  type: IssueType | null;
+  priority: IssuePriority | null;
+  created_at: string;
+};

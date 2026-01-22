@@ -106,6 +106,18 @@ create table public.issue_activity (
   created_at timestamptz not null default now()
 );
 
+create table public.issue_filter_presets (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id uuid not null references public.workspaces(id) on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  name text not null,
+  search text,
+  status public.issue_status,
+  type public.issue_type,
+  priority public.issue_priority,
+  created_at timestamptz not null default now()
+);
+
 create index on public.workspace_members (user_id);
 create index on public.projects (workspace_id);
 create index on public.issues (workspace_id);
@@ -114,6 +126,8 @@ create index on public.issues (status);
 create index on public.issue_comments (issue_id);
 create index on public.issue_attachments (issue_id);
 create index on public.issue_activity (issue_id);
+create index on public.issue_filter_presets (workspace_id);
+create index on public.issue_filter_presets (user_id);
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -215,6 +229,7 @@ alter table public.issues enable row level security;
 alter table public.issue_comments enable row level security;
 alter table public.issue_attachments enable row level security;
 alter table public.issue_activity enable row level security;
+alter table public.issue_filter_presets enable row level security;
 
 create policy "workspaces_select"
 on public.workspaces
@@ -409,6 +424,27 @@ with check (
       and public.has_workspace_role(i.workspace_id, array['owner', 'admin', 'member']::public.workspace_role[])
   )
 );
+
+create policy "issue_filter_presets_select"
+on public.issue_filter_presets
+for select
+using (
+  user_id = auth.uid()
+  and public.is_workspace_member(workspace_id)
+);
+
+create policy "issue_filter_presets_insert"
+on public.issue_filter_presets
+for insert
+with check (
+  user_id = auth.uid()
+  and public.has_workspace_role(workspace_id, array['owner', 'admin', 'member']::public.workspace_role[])
+);
+
+create policy "issue_filter_presets_delete"
+on public.issue_filter_presets
+for delete
+using (user_id = auth.uid());
 
 insert into storage.buckets (id, name, public)
 values ('issue-attachments', 'issue-attachments', false)

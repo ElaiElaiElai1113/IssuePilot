@@ -18,6 +18,15 @@ const statusColumns: Array<{ status: IssueStatus; label: string }> = [
 
 const statusOptions: IssueStatus[] = statusColumns.map((col) => col.status);
 
+const formatStatusLabel = (value: IssueStatus) => {
+  if (value === "todo") return "To Do";
+  if (value === "in_progress") return "In Progress";
+  if (value === "in_review") return "In Review";
+  return value
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (match) => match.toUpperCase());
+};
+
 export const IssuesKanban = ({
   issues,
   onSelect,
@@ -61,7 +70,7 @@ export const IssuesKanban = ({
                 >
                   {statusOptions.map((value) => (
                     <option key={value} value={value}>
-                      {value.replace(/_/g, " ")}
+                      {formatStatusLabel(value)}
                     </option>
                   ))}
                 </select>
